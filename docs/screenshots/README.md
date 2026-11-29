@@ -34,4 +34,12 @@
 
 [![家庭版机主后台实拍，包含家人账号、内容源和五项服务的连接状态](owner.jpg)](owner.jpg)
 
+## 第一次打开与添加成员
+
+首次设置和成员管理截图来自独立安装实例，桌面视口为 1100 × 755。按实际按钮操作见[首次使用](../first-run.md)。
+
+[![创建机主](first-run.jpg)](first-run.jpg)
+
+[![添加普通用户](add-member.jpg)](add-member.jpg)
+
 [返回项目首页](../../README.md) · [阅读产品介绍](../overview.md) · [开始部署](../deployment.md)

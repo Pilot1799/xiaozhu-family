@@ -34,7 +34,7 @@ function loginForm(needsSetup) {
     <div class="heading"><h2>${needsSetup ? '首次设置 · 创建机主账号' : '登录小猪家庭版'}</h2></div>
     ${needsSetup ? '<p class="intro">这台设备还没有管理员。创建后，音乐、影视、阅读三条线共用这个账号；家人账号稍后由你在后台添加。</p>' : '<p class="intro">一个账号通吃音乐、影视、阅读。</p>'}
     <form id="auth" class="stack">
-      <label>用户名<input name="username" autocomplete="username" required pattern="[A-Za-z0-9][A-Za-z0-9_.-]{2,39}" minlength="3" maxlength="40"></label>
+      <label>用户名<input name="username" autocomplete="username" required pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{2,39}" minlength="3" maxlength="40"></label>
       <label>密码<input name="password" type="password" autocomplete="${needsSetup ? 'new-password' : 'current-password'}" required minlength="8" maxlength="128"></label>
       <button type="submit">${needsSetup ? '创建并进入' : '登录'}</button>
     </form>

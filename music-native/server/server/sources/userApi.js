@@ -152,7 +152,7 @@ function extractMetadata(script) {
     return meta;
 }
 // 创建 lx.request 包装器（使用 needle）
-async function createLxRequest(isUnsafe = false, onSniffUpdate) {
+async function createLxRequest(isUnsafe = false, onSniffUpdate, bundled = false) {
     // 自定义音源脚本调用 lx.request 是同步的，无法在调用时 await，
     // 因此这里预先按 http/https 各建一个 agent，调用时按目标协议取用。
     // 走 customSource 分类的独立开关（未配置时沿用 proxy.all.*）。
@@ -170,6 +170,35 @@ async function createLxRequest(isUnsafe = false, onSniffUpdate) {
             requestOptions.agent = agentHttps;
         else if (agentHttp)
             requestOptions.agent = agentHttp;
+        if (bundled && method.toUpperCase() === 'GET' && headers?.Range === 'bytes=0-131071') {
+            // Some CDNs ignore Range and send the whole track. Stop after the header sample.
+            const limit = 128 * 1024;
+            const stream = needle_1.default.request('get', url, null, { ...requestOptions, parse_response: false });
+            let statusCode, responseHeaders, size = 0, finished = false;
+            const chunks = [];
+            const finish = error => {
+                if (finished) return;
+                finished = true;
+                if (error) return callback.call(null, decontextify(error), null, null);
+                const sample = Buffer.concat(chunks, size);
+                callback.call(null, null, { statusCode, headers: responseHeaders, body: sample }, sample);
+            };
+            stream.on('header', (status, fields) => { statusCode = status; responseHeaders = fields; });
+            stream.on('data', chunk => {
+                if (finished) return;
+                const slice = chunk.subarray(0, limit - size);
+                chunks.push(slice);
+                size += slice.length;
+                if (size === limit) {
+                    finish();
+                    stream.request?.destroy();
+                }
+            });
+            stream.on('err', finish);
+            stream.on('error', finish);
+            stream.on('end', () => finish());
+            return () => { finished = true; stream.request?.destroy(); };
+        }
         let data = body;
         if (form) {
             data = form;
@@ -308,7 +337,7 @@ async function loadUserApi(apiInfo) {
             };
             apiStatus.set(`${fullApiInfo.owner}_${fullApiInfo.id}`, currentStatus);
             console.log(`[自定义源] [更新嗅探] 嗅探到源 ${fullApiInfo.name} 的更新提示: ${alert.log}`);
-        }),
+        }, apiInfo.id === 'bundled-direct.js'),
         send: (eventName, data) => {
             const dData = decontextify(data);
             // console.log(`[自定义源-${fullApiInfo.name}] send:`, eventName)
@@ -1080,14 +1109,17 @@ async function initUserApis(targetUser) {
             console.error('[自定义源] 扫描源目录失败:', error.message);
         }
     }
-    if ((!targetUser || targetUser === 'open') && process.env.FAMILY_MUSIC_SCRIPTS) {
-        const folder = process.env.FAMILY_MUSIC_SCRIPTS;
+    // Load owner-supplied scripts first so their matching routes keep priority.
+    const folders = [process.env.FAMILY_MUSIC_SCRIPTS, process.env.FAMILY_BUNDLED_SCRIPTS].filter(Boolean);
+    for (const folder of folders) {
+        if (targetUser && targetUser !== 'open') break;
+        const prefix = folder === process.env.FAMILY_BUNDLED_SCRIPTS ? 'bundled-' : 'family-';
         for (const entry of fs.readdirSync(folder, {withFileTypes: true})) {
             if (!entry.isFile() || !entry.name.endsWith('.js')) continue;
             try {
                 const file = path.join(folder, entry.name);
                 if (fs.statSync(file).size > 2 * 1024 * 1024) throw Error('脚本超过 2 MiB');
-                const result = await loadUserApi({ id: 'family-' + entry.name, name: entry.name,
+                const result = await loadUserApi({ id: prefix + entry.name, name: entry.name,
                     script: fs.readFileSync(file, 'utf8'), owner: 'open', enabled: true, sources: {}, allowUnsafeVM: false });
                 if (!result.success) throw Error(result.error);
                 stats.loadedCount++;

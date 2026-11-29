@@ -6,6 +6,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
  && node -e "require('music-tag-native');require('sharp')" \
  && npm cache clean --force
 COPY music-native/index.js ./
+COPY music-native/bundled/ ./bundled/
 COPY music-native/server/ ./server/
 COPY music-native/public/ ./public/
 COPY music-native/config.example.js ./config.js

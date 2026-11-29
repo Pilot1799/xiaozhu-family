@@ -10,4 +10,6 @@
 | `reader/public/fonts/` | Noto Sans、Noto Serif、霞鹜文楷。 | [字体和 OFL 许可](reader/public/fonts/) |
 | 部署与运行依赖 | Docker 镜像、Node.js、Next.js、Nginx 及锁文件列出的其他库各自保留原许可。 | 详见各组件及依赖包的许可文件。 |
 
+`reader-engine/sources/legado.json` 的规则来自 [XIU2/Yuedu](https://github.com/XIU2/Yuedu)，按 [GPL-3.0](reader-engine/sources/LICENSE) 单独提供。本发行版选取原实例的 21 条规则，保留启停设置及阅友小说详情解析调整，移除了上游一条停用规则随附的示例登录资料。
+
 仓库许可覆盖相应软件与文档。作品、封面和第三方内容源由各自权利人管理。

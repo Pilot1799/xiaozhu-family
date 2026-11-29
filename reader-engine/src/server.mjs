@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { handleApi } from './api.mjs';
 import { openDb, closeDb } from './db.mjs';
+import { initializeSources } from './initial-sources.mjs';
 import * as log from './log.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -219,6 +220,7 @@ export async function createServer() {
 
 export async function start() {
   openDb();
+  if (process.env.SHUHAI_INITIAL_SOURCES) initializeSources(process.env.SHUHAI_INITIAL_SOURCES);
   const server = await createServer();
   await new Promise((resolve) => server.listen(PORT, HOST, resolve));
   log.info('书海已启动 http://' + (HOST === '0.0.0.0' ? 'localhost' : HOST) + ':' + PORT + '  （Node ' + process.version + '）');

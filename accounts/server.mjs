@@ -498,6 +498,10 @@ export async function createApp(options = {}) {
     },
     timeout: 60_000
   }), 'admin');
+  post('/api/admin/sources/reader-toggle', async ({ data }) => await callService(readerBase() + '/read/api/admin/sources/toggle', {
+    token: env.READ_ACCESS_TOKEN,
+    data: { id: data.id, enabled: data.enabled }
+  }), 'admin');
   post('/api/admin/sources/reader-delete', async ({ data }) => await callService(readerBase() + '/read/api/admin/sources/delete', {
     token: env.READ_ACCESS_TOKEN,
     data: {

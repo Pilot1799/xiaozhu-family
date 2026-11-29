@@ -143,6 +143,7 @@ services:
       FAMILY_MUSIC_SESSION_KEY: ${TING_ACCESS_TOKEN:?run sh setup.sh first}
       FAMILY_PUBLIC_WY: "1"
       FAMILY_MUSIC_SCRIPTS: /family-music-scripts
+      FAMILY_BUNDLED_SCRIPTS: /server/bundled
       PORT: "9527"
       BIND_IP: 0.0.0.0
       DATA_PATH: /data
@@ -194,6 +195,7 @@ services:
       SHUHAI_HOST: 0.0.0.0
       SHUHAI_PORT: "8080"
       SHUHAI_DB: /data/shuhai.db
+      SHUHAI_INITIAL_SOURCES: /app/sources/legado.json
       TZ: ${TZ:-Asia/Shanghai}
     volumes:
       - ./data/reader-engine:/data

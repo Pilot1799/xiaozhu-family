@@ -82,23 +82,29 @@ export async function testSources({ fetcher = fetch, credentials = null } = {}) 
         result.note = '搜索正常；解析未验证（机主账号未关联音乐账号）';
       } else {
         try {
-          const parse = await fetcher(upstream + '/api/music/url', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-user-name': credentials.username,
-              'x-user-token': credentials.token
-            },
-            body: JSON.stringify({ songInfo: { ...list[0], source }, quality: '128k' }),
-            signal: AbortSignal.timeout(20000)
-          });
-          const data = await parse.json().catch(() => ({}));
-          if (parse.ok && typeof data.url === 'string' && /^https?:/.test(data.url)) {
-            result.parseOk = true;
-            result.note = `搜索并解析成功（${result.sample}）`;
-          } else {
+          let lastError = '';
+          for (const quality of ['320k', '128k']) {
+            const parse = await fetcher(upstream + '/api/music/url', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-user-name': credentials.username,
+                'x-user-token': credentials.token
+              },
+              body: JSON.stringify({ songInfo: { ...list[0], source }, quality }),
+              signal: AbortSignal.timeout(20000)
+            });
+            const data = await parse.json().catch(() => ({}));
+            if (parse.ok && typeof data.url === 'string' && /^https?:/.test(data.url)) {
+              result.parseOk = true;
+              result.note = `搜索并解析成功（${result.sample}，${quality}）`;
+              break;
+            }
+            lastError = data.error || 'HTTP ' + parse.status;
+          }
+          if (!result.parseOk) {
             result.parseOk = false;
-            result.note = `搜索正常（${result.sample}），解析失败：${data.error || 'HTTP ' + parse.status}`;
+            result.note = `搜索正常（${result.sample}），解析失败：${lastError}`;
           }
         } catch (e) {
           result.parseOk = false;

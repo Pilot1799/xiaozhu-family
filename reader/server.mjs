@@ -222,6 +222,14 @@ const server = http.createServer(async (req, res) => {
           });
           return;
         }
+        if (p === '/read/api/admin/sources/toggle' && req.method === 'POST') {
+          const { id, enabled } = await body(req);
+          if (!Number.isSafeInteger(id) || id < 1 || typeof enabled !== 'boolean') throw new Failure('书源设置无效');
+          const result = await engineJson('/api/sources/batch', { ids: [id], patch: { enabled } });
+          if (result.changed !== 1) throw new Failure('书源不存在', 404);
+          reply(res, 200, { id, enabled });
+          return;
+        }
         if (p === '/read/api/admin/sources/delete' && req.method === 'POST') {
           const d = await body(req);
           const ids = (Array.isArray(d.ids) ? d.ids : []).map(Number).filter(Number.isFinite);

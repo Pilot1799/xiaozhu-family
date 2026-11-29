@@ -18,6 +18,7 @@ ENV NODE_ENV=production \
 
 COPY reader-engine/package.json ./
 COPY reader-engine/src ./src
+COPY reader-engine/sources ./sources
 COPY reader-engine/web ./web
 COPY reader-engine/docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY reader-engine/docker/verify-runtime.mjs /usr/local/bin/verify-runtime.mjs

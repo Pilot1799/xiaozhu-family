@@ -78,7 +78,7 @@ async function accountsView() {
     </div>
     <div class="panel"><div class="panel-title"><h2>添加家人账号</h2></div>
       <form id="create" class="inline">
-        <label>用户名<input name="username" required pattern="[A-Za-z0-9][A-Za-z0-9_.-]{2,39}" minlength="3" maxlength="40" placeholder="如 zhangsan"></label>
+        <label>用户名<input name="username" required pattern="[A-Za-z0-9][A-Za-z0-9_.\\-]{2,39}" minlength="3" maxlength="40" placeholder="如 zhangsan"></label>
         <label>密码<input name="password" type="password" required minlength="8" maxlength="128" placeholder="至少 8 位"></label>
         <button type="submit">添加</button>
       </form>
@@ -97,7 +97,7 @@ async function sourcesView() {
     '<div class="table-wrap"><table><thead><tr><th>音源</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
     (m.items || []).map((s) => '<tr><td>' + esc(s.label) + '（' + esc(s.code) + '）</td><td>' + sourceBadge(s.enabled) + '</td><td class="actions"><button type="button" class="compact quiet" data-action="music-toggle" data-code="' + esc(s.code) + '" data-enabled="' + (s.enabled ? '1' : '0') + '">' + (s.enabled ? '停用' : '启用') + '</button></td></tr>').join('') +
     '</tbody></table></div><div class="actions"><button type="button" data-action="music-test">测试全部启用音源</button></div><div id="music-test-result"></div>' +
-    '<p class="list-note">默认可解析网易云公开外链曲目。其他播放线路可由机主把可信的 LX 脚本放入 data/music-scripts，然后重启 music-native。</p>';
+    '<p class="list-note">内置网易云、酷我和 QQ 解析线路。五个平台可分别测试搜索与取链。自有 LX 脚本放入 data/music-scripts 后，重启 music-native 即可加载。</p>';
   const refresh = t.refresh;
   const tvHtml = t.error ? '<p class="error">' + esc(t.error) + '</p>' :
     (refresh ? '<p class="list-note">自动更新上次检查：' + esc(new Date((refresh.checkedAt || 0) * 1000).toLocaleString('zh-CN')) + '，已验证更新 ' + (refresh.changes ?? 0) + ' 条线路，新地址写入后约一分钟生效。订阅里出现的新源不会自动加入，只维护你已启用的源；验证不过的源保留原地址。</p>' : '<p class="list-note">自动更新还没有运行记录。</p>') +
@@ -108,7 +108,7 @@ async function sourcesView() {
     '<form id="reader-import" class="inline"><label>订阅地址<input name="url" type="url" placeholder="https://…/sources.json"></label><button type="submit">从地址导入</button></form>' +
     '<form id="reader-import-text"><label>或粘贴书源 JSON<textarea name="text" rows="3" placeholder="粘贴 Legado 书源 JSON"></textarea></label><button type="submit">导入粘贴内容</button></form>' +
     '<div class="table-wrap"><table><thead><tr><th>书源</th><th>分组</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
-    ((r.items || []).map((s) => '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.group || '') + '</td><td>' + sourceBadge(s.enabled) + '</td><td class="actions"><button type="button" class="compact quiet" data-action="reader-test" data-id="' + s.id + '">测试</button><button type="button" class="compact danger" data-action="reader-delete" data-id="' + s.id + '" data-name="' + esc(s.name) + '">删除</button></td></tr>').join('') || '<tr><td colspan="4" class="empty">还没有书源，先导入一份。</td></tr>') +
+    ((r.items || []).map((s) => '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.group || '') + '</td><td>' + sourceBadge(s.enabled) + '</td><td class="actions"><button type="button" class="compact quiet" data-action="reader-toggle" data-id="' + s.id + '" data-enabled="' + (s.enabled ? '1' : '0') + '">' + (s.enabled ? '停用' : '启用') + '</button><button type="button" class="compact quiet" data-action="reader-test" data-id="' + s.id + '">测试</button><button type="button" class="compact danger" data-action="reader-delete" data-id="' + s.id + '" data-name="' + esc(s.name) + '">删除</button></td></tr>').join('') || '<tr><td colspan="4" class="empty">还没有书源，先导入一份。</td></tr>') +
     '</tbody></table></div><div id="reader-test-result"></div>';
   return '<div class="panel"><div class="panel-title"><h2>音乐源</h2></div>' + musicHtml + '</div>' +
     '<div class="panel"><div class="panel-title"><h2>影视源</h2></div>' + tvHtml + '</div>' +
@@ -167,6 +167,9 @@ document.addEventListener('click', async (event) => {
       await api('/api/admin/sources/tv-toggle', { key: action.dataset.key, enabled: action.dataset.enabled !== '1' });
       tell('影视源已更新');
       render('sources');
+    } else if (action.dataset.action === 'reader-toggle') {
+      await api('/api/admin/sources/reader-toggle', { id, enabled: action.dataset.enabled !== '1' });
+      await render('sources');
     } else if (action.dataset.action === 'reader-test') {
       const box = byId('reader-test-result');
       box.innerHTML = '<p class="muted">正在测试…</p>';

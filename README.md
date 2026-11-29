@@ -2,10 +2,16 @@
 
 <h1 align="center">小猪家庭版</h1>
 
-<p align="center">在自己的 NAS 上听歌、看剧、读小说。</p>
-<p align="center"><a href="docs/overview.md">认识小猪</a> · <a href="docs/screenshots/README.md">看真实界面</a> · <a href="#快速安装">开始部署</a> · <a href="AGENTS.md">交给 AI 安装</a></p>
+<p align="center">随时随地听歌、看剧、读小说。</p>
+<p align="center"><a href="docs/overview.md">认识小猪</a> · <a href="docs/screenshots/README.md">看真实界面</a> · <a href="docs/how-it-works.md">了解播放原理</a> · <a href="docs/server-install.md">服务器手动安装</a> · <a href="docs/first-run.md">第一次使用</a> · <a href="#快速安装">快速安装</a> · <a href="AGENTS.md">交给 AI 安装</a></p>
 
-一个网址供全家使用，每个人都有自己的歌单、观影进度和书架。推荐 **x86-64（Intel / AMD）、1 核 CPU、2 GB 内存、20 GB 可用 SSD**。飞牛 NAS 和 Linux 服务器使用同一套 Docker Compose。
+把小猪部署在自己的 **Linux 服务器或 NAS** 上，全家就有了一个共同的网址。用 iPhone、iPad、安卓手机和平板，或 Windows、macOS、Linux 电脑上的浏览器登录，就能打开自己的歌单、观影进度和书架。
+
+**出门也能用。** 主机有可从外网访问的公网 IP，可以通过 HTTPS 对外提供服务；主机在内网，也可以用 Cloudflare Tunnel（CF 隧道）把自己的域名接进来。两种方式都支持手机用移动数据访问。[公网 IP 与内网穿透配置](docs/deployment.md#外网访问)
+
+**播放走直连。** 点播放时，小猪负责查来源、解析地址，手机或电脑直接从内容源下载歌曲、影片和视频分片。持续播放的音视频流量不经过你的服务器，也不占用你为小猪配置的 CF 隧道带宽。页面、封面、小说章节和进度同步仍会使用主机流量。[图解播放与内容源](docs/how-it-works.md)
+
+推荐配置为 **x86-64（Intel / AMD）、1 核 CPU、2 GB 内存、20 GB 可用 SSD**。Linux 服务器与飞牛 NAS 使用同一套 Docker Compose。
 
 <a href="docs/screenshots/README.md">
   <picture>
@@ -18,7 +24,7 @@
 
 - **听歌**　搜歌或打开榜单，喜欢的曲目可以放进自己的歌单，整单连续播放。[看音乐榜单](docs/screenshots/README.md#音乐榜单)
 - **看剧**　电影、电视剧、综艺和短剧共用一个入口。离开后再点续看，可以回到上次看到的位置。[看影视首页](docs/screenshots/README.md#影视首页)
-- **读小说**　机主导入书源后，家人就能搜书、加入书架；换一台设备登录，接着上次的章节和位置读。[看个人书架](docs/screenshots/README.md#个人书架)
+- **读小说**　从内置书源搜书，加入自己的书架。换一台设备登录，接着上次的章节和位置读。[看个人书架](docs/screenshots/README.md#个人书架)
 
 ## 快速安装
 
@@ -44,6 +50,14 @@ ssh -N -L 8680:127.0.0.1:8680 用户名@服务器地址
 ```
 
 浏览器打开 [本机首次设置](http://127.0.0.1:8680/start) 创建机主，再进入机主后台添加家人。请在可信网络完成首次设置。需要配置 HTTPS、改端口或用飞牛图形界面导入时，见[部署与维护手册](docs/deployment.md)。
+
+### 第一次使用
+
+1. 新装完成后打开自己实例的 `/start`，在 **首次设置 · 创建机主账号** 填写管理员的用户名、密码，点 **创建并进入**。
+2. 进入 **机主后台 → 家人账号**，在 **添加家人账号** 输入另一组用户名、密码并点 **添加**。
+3. 普通用户从同一网址登录，选择音乐、影视或阅读。新装即带五平台音乐搜索、三平台音乐解析、13 个影视源和 21 条书源规则。阅读默认启用其中两条，机主可按自己的网络测试和调整。
+
+[从空服务器逐条安装](docs/server-install.md) · [首次登录、普通用户与源码说明](docs/first-run.md)
 
 ### 给 AI 的一句话
 
