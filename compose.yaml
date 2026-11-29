@@ -1,0 +1,218 @@
+# 小猪家庭版 · 单机自部署
+# 飞牛 NAS 与普通 Linux 通用。唯一对外端口 ${PIG_PORT:-8680}，内部服务用 compose 服务名互访。
+# 数据全部落在 ./data（SQLite），重建容器不丢账号/歌单/书架/进度。
+#
+# 首次使用：sh setup.sh 自动生成独立密钥，然后
+#   docker compose up -d --build
+# 打开 http://<主机IP>:${PIG_PORT:-8680} 走设置向导创建机主账号。
+
+name: xiaozhu-family
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "8m"
+    max-file: "2"
+
+x-restart: &default-restart
+  restart: unless-stopped
+
+services:
+  init-data:
+    image: node:24-bookworm-slim
+    network_mode: none
+    command: ["sh", "-ec", "for d in /data /data/catalog /data/catalog/catalog-art /data/catalog/film-sources /data/music-native /data/music-scripts /data/reader-engine /data/downloads; do mkdir -p \"$$d\"; chown 1001:1001 \"$$d\"; done"]
+    volumes:
+      - ./data:/data
+  gateway:
+    image: nginx:1.27-alpine
+    <<: *default-restart
+    ports:
+      - "${PIG_BIND:-127.0.0.1}:${PIG_PORT:-8680}:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./data/catalog/catalog-art:/family-posters:ro
+    depends_on:
+      - accounts
+      - tv
+      - music
+      - reader
+    logging: *default-logging
+
+  accounts:
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    build:
+      context: .
+      dockerfile: accounts/Dockerfile
+    <<: *default-restart
+    environment:
+      HAPPY_PORT: "8787"
+      HAPPY_MODE: live
+      PIG_COOKIE_SECURE: ${PIG_COOKIE_SECURE:-0}
+      HAPPY_DATABASE: /data/accounts.sqlite
+      HAPPY_SECRET: ${PIG_SECRET:?run sh setup.sh first}
+      HAPPY_TRUST_REVERSE_PROXY: "1"
+      PIG_SSO_ENABLED: "1"
+      TING_ACCESS_TOKEN: ${TING_ACCESS_TOKEN:?run sh setup.sh first}
+      KAN_ACCESS_TOKEN: ${KAN_ACCESS_TOKEN:?run sh setup.sh first}
+      READ_ACCESS_TOKEN: ${READ_ACCESS_TOKEN:?run sh setup.sh first}
+      LEGACY_MUSIC_ORIGIN: http://music-native:9527
+      LEGACY_MUSIC_ADMIN_PASSWORD: ${LEGACY_MUSIC_ADMIN_PASSWORD:?run sh setup.sh first}
+      MUSIC_HEALTH_URL: http://music:18790/health
+      TV_HEALTH_URL: http://tv:3000/api/server-config
+      READER_HEALTH_URL: http://reader:18791/health
+      READER_ENGINE_HEALTH_URL: http://reader-engine:8080/api/stats
+    volumes:
+      - ./data:/data
+    logging: *default-logging
+
+  tv:
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    build:
+      # tv 的 Dockerfile 是上游写法，按 tv/ 目录为上下文（COPY package.json、docker-entrypoint.sh 均为目录内相对路径），不能用根目录上下文。
+      context: ./tv
+      dockerfile: Dockerfile
+      target: ${TV_BUILD_TARGET:-release}
+    <<: *default-restart
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/server-config', { redirect: 'manual' }).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 45s
+      timeout: 10s
+      start_period: 25s
+      retries: 3
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      NODE_ENV: production
+      DOCKER_ENV: "true"
+      NEXT_PUBLIC_PIG_SSO_ENABLED: "1"
+      NEXT_PUBLIC_SITE_NAME: 小猪家庭版
+      NO_MEDIA_RELAY: "1"
+      NEXT_PUBLIC_STORAGE_TYPE: d1
+      SQLITE_DB_PATH: /data/tv.sqlite
+      HOME_CACHE_FILE: /data/catalog/home-cache.json
+      OFFLINE_DOWNLOAD_DIR: /data/downloads
+      PIG_SSO_ENABLED: "1"
+      PIG_COOKIE_SECURE: ${PIG_COOKIE_SECURE:-0}
+      HAPPY_INTERNAL_URL: http://accounts:8787
+      MUSIC_INTERNAL_URL: http://music:18790
+      KAN_ACCESS_TOKEN: ${KAN_ACCESS_TOKEN:?run sh setup.sh first}
+      PASSWORD: ${TV_LOCAL_AUTH_SECRET:?run sh setup.sh first}
+      USERNAME: ${TV_LOCAL_AUTH_USER:-owner}
+      PIG_OWNED_HOSTS: ${PIG_OWNED_HOSTS:-}
+    volumes:
+      - ./data:/data
+    logging: *default-logging
+
+  music:
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    build:
+      context: .
+      dockerfile: music/Dockerfile
+    <<: *default-restart
+    environment:
+      MUSIC_PREVIEW_PORT: "18790"
+      MUSIC_LIBRARY_DB: /data/music.sqlite
+      MUSIC_SOURCE_CONFIG: /data/music-sources.json
+      LEGACY_MUSIC_ORIGIN: http://music-native:9527
+      PIG_SSO_ENABLED: "1"
+      PIG_COOKIE_SECURE: ${PIG_COOKIE_SECURE:-0}
+      HAPPY_INTERNAL_URL: http://accounts:8787
+      TING_ACCESS_TOKEN: ${TING_ACCESS_TOKEN:?run sh setup.sh first}
+      PIG_OWNED_HOSTS: ${PIG_OWNED_HOSTS:-}
+      PIG_MUSIC_SOURCES: ${PIG_MUSIC_SOURCES:-wy,tx,kw,kg,mg}
+    volumes:
+      - ./data:/data
+    logging: *default-logging
+
+  music-native:
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    build:
+      context: .
+      dockerfile: music-native/Dockerfile
+    <<: *default-restart
+    environment:
+      FAMILY_MUSIC_SESSION_KEY: ${TING_ACCESS_TOKEN:?run sh setup.sh first}
+      FAMILY_PUBLIC_WY: "1"
+      FAMILY_MUSIC_SCRIPTS: /family-music-scripts
+      PORT: "9527"
+      BIND_IP: 0.0.0.0
+      DATA_PATH: /data
+      CONFIG_PATH: /data/config.js
+      LOG_PATH: /data/logs
+      ADMIN_PASSWORD: ${LEGACY_MUSIC_ADMIN_PASSWORD:?run sh setup.sh first}
+      DISABLE_TELEMETRY: "true"
+      ENABLE_PUBLIC_NON_ADMIN_BROWSER_DOWNLOAD: "true"
+      ENABLE_PUBLIC_NON_ADMIN_SERVER_CACHE: "false"
+      ENABLE_PUBLIC_USER_RESTRICTION: "true"
+      CONFIG_BACKUP_ENABLE: "false"
+      SUBSONIC_ENABLE: "true"
+      SUBSONIC_PATH: /rest
+    volumes:
+      - ./data/music-native:/data
+      - ./data/music-scripts:/family-music-scripts:ro
+    logging: *default-logging
+
+  reader:
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    build:
+      context: .
+      dockerfile: reader/Dockerfile
+    <<: *default-restart
+    environment:
+      READ_PORT: "18791"
+      READ_DB: /data/reader.sqlite
+      READ_COOKIE_SECURE: ${PIG_COOKIE_SECURE:-0}
+      READ_ACCESS_TOKEN: ${READ_ACCESS_TOKEN:?run sh setup.sh first}
+      READ_ENGINE: http://reader-engine:8080
+      HAPPY_INTERNAL_URL: http://accounts:8787
+    volumes:
+      - ./data:/data
+    logging: *default-logging
+
+  reader-engine:
+    depends_on:
+      init-data:
+        condition: service_completed_successfully
+    build:
+      context: .
+      dockerfile: reader-engine/Dockerfile
+    <<: *default-restart
+    environment:
+      PUID: "1001"
+      PGID: "1001"
+      SHUHAI_HOST: 0.0.0.0
+      SHUHAI_PORT: "8080"
+      SHUHAI_DB: /data/shuhai.db
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ./data/reader-engine:/data
+    logging: *default-logging
+
+  jobs:
+    build:
+      context: .
+      dockerfile: jobs/Dockerfile
+    <<: *default-restart
+    environment:
+      MEDIA_STATE: /data/catalog
+      TV_SQLITE: /data/tv.sqlite
+      TV_ORIGIN: http://tv:3000
+      TZ: ${TZ:-Asia/Shanghai}
+      PIG_OWNED_HOSTS: ${PIG_OWNED_HOSTS:-}
+    volumes:
+      - ./data:/data
+    depends_on:
+      tv:
+        condition: service_healthy
+    logging: *default-logging

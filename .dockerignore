@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/__pycache__
+**/.git
+**/logs
+data
+data-dev
+.env
+*.zip

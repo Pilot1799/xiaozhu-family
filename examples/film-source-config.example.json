@@ -1,0 +1,8 @@
+[
+  {
+    "key": "example-source",
+    "name": "示例源",
+    "api": "https://example.test/api.php/provide/vod/at/json/",
+    "detail": "结构示例，请替换为可用源。"
+  }
+]

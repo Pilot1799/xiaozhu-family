@@ -1,0 +1,21 @@
+node_modules/
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.local
+.env.*.local
+.DS_Store
+Thumbs.db
+*.log
+logs/
+
+# 桌面版打包产物（含内置 Node 运行时与浏览器缓存，可重新生成）
+dist/
+desktop/app.ico
+
+# 编辑器
+.vscode/
+.idea/
+*.swp

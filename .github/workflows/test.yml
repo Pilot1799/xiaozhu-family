@@ -1,0 +1,25 @@
+name: Family edition checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test accounts, playlists and reading progress
+        run: node --test accounts/test/*.test.mjs music/test/*.test.mjs reader/test/*.test.mjs
+      - name: Test source updates
+        run: python3 -m unittest discover -s jobs -p 'test*.py'
+      - name: Validate installer and Compose configuration
+        run: |
+          sh -n install.sh
+          sh -n setup.sh
+          sh setup.sh
+          docker compose config --quiet
+          tar -tzf tv/release/web.tar.gz > "$RUNNER_TEMP/xiaozhu-web-files"
+          grep -Fx '.next/BUILD_ID' "$RUNNER_TEMP/xiaozhu-web-files"
+          grep -Fx 'public/manifest.json' "$RUNNER_TEMP/xiaozhu-web-files"

@@ -1,0 +1,2 @@
+# Install into jobs/pillow-11.3.0 for the catalog refresh worker.
+Pillow==11.3.0

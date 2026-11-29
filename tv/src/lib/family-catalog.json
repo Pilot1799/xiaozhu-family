@@ -1,0 +1,56 @@
+{
+  "api_site": {
+    "ffzy": {
+      "name": "非凡资源",
+      "api": "https://cj.ffzyapi.com/api.php/provide/vod/at/json"
+    },
+    "baofeng": {
+      "name": "暴风资源",
+      "api": "https://bfzyapi.com/api.php/provide/vod/at/json"
+    },
+    "guangsu": {
+      "name": "光速资源",
+      "api": "https://api.guangsuapi.com/api.php/provide/vod/at/json"
+    },
+    "jisu": {
+      "name": "极速资源",
+      "api": "https://jszyapi.com/api.php/provide/vod/at/json"
+    },
+    "xinlang": {
+      "name": "新狼资源",
+      "api": "https://api.xinlangapi.com/xinlangapi.php/provide/vod/at/json"
+    },
+    "lzi": {
+      "name": "量子资源",
+      "api": "https://cj.lziapi.com/api.php/provide/vod/at/json"
+    },
+    "dytt": {
+      "name": "电影天堂",
+      "api": "https://caiji.dyttzyapi.com/api.php/provide/vod/at/json"
+    },
+    "youku": {
+      "name": "优酷资源",
+      "api": "https://api.ukuapi88.com/api.php/provide/vod/at/json"
+    },
+    "custom_d3f3118302": {
+      "name": "百度云资源",
+      "api": "https://api.apibdzy.com/api.php/provide/vod"
+    },
+    "custom_6643d46597": {
+      "name": "豪华资源",
+      "api": "https://hhzyapi.com/api.php/provide/vod"
+    },
+    "custom_0b70e6eb77": {
+      "name": "金鹰资源",
+      "api": "https://jyzyapi.com/provide/vod"
+    },
+    "custom_8468aa5e6c": {
+      "name": "最大资源",
+      "api": "https://api.zuidapi.com/api.php/provide/vod"
+    },
+    "custom_426223a1f6": {
+      "name": "360资源（可用接口）",
+      "api": "https://360zyzz.com/api.php/provide/vod"
+    }
+  }
+}

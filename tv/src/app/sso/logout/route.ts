@@ -1,0 +1,4 @@
+import {NextRequest,NextResponse} from 'next/server';
+import {portal,sessionName,secure} from '@/lib/pig-sso';
+export const runtime='nodejs';
+export async function GET(req:NextRequest){const token=req.cookies.get(sessionName)?.value;if(token){try{await fetch((process.env.HAPPY_INTERNAL_URL||'http://127.0.0.1:18787')+'/api/sso/service-logout',{method:'POST',headers:{Authorization:'Bearer '+process.env.KAN_ACCESS_TOKEN,'X-Pig-Service':'kan','X-Pig-Session':token,Origin:portal,'Content-Type':'application/json'},body:'{}',cache:'no-store',signal:AbortSignal.timeout(8000)});}catch{return new NextResponse('暂时无法完成退出，请稍后重试',{status:503});}}const res=new NextResponse(null,{status:302,headers:{Location:'/account/logout','Cache-Control':'no-store'}});res.cookies.set('auth','',{path:'/',maxAge:0});res.cookies.set(sessionName,'',{path:'/',secure,maxAge:0});return res;}

@@ -1,0 +1,5 @@
+FROM ghcr.io/xcq0607/lxserver@sha256:1fd434b058a80c56f193b348de18a65bcf5e239214c7b293fbbaa051845d1054
+COPY server/ /server/server/
+COPY public/ /server/public/
+COPY index.js /server/index.js
+COPY config.example.js /server/config.js

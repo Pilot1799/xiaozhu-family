@@ -1,0 +1,15 @@
+data/
+data-dev/
+.env
+.family-env.*
+node_modules/
+.next/
+.data/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+logs/
+*.log
+__pycache__/
+.DS_Store

@@ -1,0 +1,6 @@
+{
+  "name": "示例影视源（公开测试接口占位）",
+  "api": "https://example.test/api.php/provide/vod/at/json/",
+  "detail": "这是一个结构示例，仅用于说明影视源的 JSON 形态；请替换为机主自己可用的源接口地址。",
+  "disabled": false
+}

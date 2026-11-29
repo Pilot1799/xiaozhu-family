@@ -1,0 +1,26 @@
+{
+  "bookSourceUrl": "https://example.test/booksource.json",
+  "bookSourceType": 0,
+  "bookSourceName": "示例书源（Legado 3.0 结构）",
+  "bookSourceGroup": "示例",
+  "bookSourceComment": "仅用于说明书源 JSON 形态，请替换为机主自己可用的 Legado 书源。",
+  "ruleSearch": {
+    "bookList": "class.item@a",
+    "name": "a@text",
+    "author": "span.author@text",
+    "bookUrl": "a@href"
+  },
+  "ruleBookInfo": {
+    "name": "h1@text",
+    "author": "span.author@text",
+    "intro": "div.intro@text"
+  },
+  "ruleToc": {
+    "chapterList": "ul.chapters@li@a",
+    "chapterName": "a@text",
+    "chapterUrl": "a@href"
+  },
+  "ruleContent": {
+    "content": "div.content@html"
+  }
+}
