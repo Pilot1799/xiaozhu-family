@@ -1,41 +1,53 @@
-# 小猪家庭版
+<p align="center"><img src="tv/public/icons/pig-192.png" width="72" height="72" alt="小猪家庭版图标"></p>
 
-把听歌、看剧和读小说放进同一个家庭网站。机主创建家人账号，每个人都有自己的歌单、最近观看和书架。在手机上看到一半，换到电脑可以从上次的位置接着看。
+<h1 align="center">小猪家庭版</h1>
 
-**推荐主机：x86-64（Intel / AMD），1 核 CPU，2 GB 内存，20 GB 可用 SSD。** 适合家里已有的飞牛 NAS，也可以独立部署在一台 Linux 云服务器上。
+<p align="center">在自己的 NAS 上听歌、看剧、读小说。</p>
+<p align="center"><a href="docs/overview.md">认识小猪</a> · <a href="docs/screenshots/README.md">看真实界面</a> · <a href="#快速安装">开始部署</a> · <a href="AGENTS.md">交给 AI 安装</a></p>
 
-[快速安装](#快速安装) · [硬件说明](#推荐配置) · [界面截图](#界面截图) · [部署与维护手册](docs/deployment.md) · [给 AI 的部署说明](AGENTS.md)
+一个网址供全家使用，每个人都有自己的歌单、观影进度和书架。推荐 **x86-64（Intel / AMD）、1 核 CPU、2 GB 内存、20 GB 可用 SSD**。飞牛 NAS 和 Linux 服务器使用同一套 Docker Compose。
+
+<a href="docs/screenshots/README.md">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/screenshots/mobile.jpg">
+    <img src="docs/screenshots/film.jpg" alt="小猪家庭版实机界面：桌面端的影视首页，窄屏设备显示手机音乐榜单" width="100%">
+  </picture>
+</a>
+
+## 用起来是什么样
+
+- **听歌**　搜歌或打开榜单，喜欢的曲目可以放进自己的歌单，整单连续播放。[看音乐榜单](docs/screenshots/README.md#音乐榜单)
+- **看剧**　电影、电视剧、综艺和短剧共用一个入口。离开后再点续看，可以回到上次看到的位置。[看影视首页](docs/screenshots/README.md#影视首页)
+- **读小说**　机主导入书源后，家人就能搜书、加入书架；换一台设备登录，接着上次的章节和位置读。[看个人书架](docs/screenshots/README.md#个人书架)
 
 ## 快速安装
 
-主机需要 Git、运行中的 Docker Engine 和 Compose v2。飞牛用户先在应用中心安装并启动 Docker，在存储池里选一个长期保留的目录；云服务器用户可按发行版安装。[Docker 官方安装文档](https://docs.docker.com/engine/install/)
+主机需要 Git、Docker Engine 和 Compose v2。飞牛先在应用中心安装并启动 Docker，在存储池的持久化目录中打开终端；Linux 用户可按发行版安装 Docker。[官方安装文档](https://docs.docker.com/engine/install/)
 
 ```sh
 git clone https://github.com/Pilot1799/xiaozhu-family.git
 cd xiaozhu-family
 ```
 
-**飞牛或家庭局域网**　把下面的示例地址换成 NAS 自己的局域网 IPv4，再执行。家里的手机和电脑连同一个网络，打开安装结尾显示的地址。
+**飞牛或家庭局域网**　将示例地址换成 NAS 的局域网 IPv4，运行下面的命令。完成后，用同一 Wi-Fi 下的电脑或手机打开脚本给出的地址。
 
 ```sh
 sh install.sh --lan 192.168.1.20
 ```
 
-**Linux 云服务器**　运行下面的命令。默认入口是服务器本机的 `127.0.0.1:8680`。从自己电脑建立 SSH 隧道，打开 [首次设置](http://127.0.0.1:8680/start) 创建机主。需要域名访问时，再按部署手册接入 HTTPS。
+**Linux 云服务器**　默认绑定服务器本机。先在服务器运行第一条命令，再在自己电脑上另开终端运行第二条命令。
 
 ```sh
 sh install.sh
-# 在自己的电脑上另开一个终端，替换登录名和服务器地址
+# 在自己的电脑上运行，替换 SSH 登录名和服务器地址
 ssh -N -L 8680:127.0.0.1:8680 用户名@服务器地址
 ```
 
-第一次进入设置页的人可以创建机主。请先在自己电脑或可信局域网完成。安装脚本生成独立密钥、依次构建容器，并检查统一入口、影视、音乐和阅读服务。默认端口被占用时，首次安装可加 `--port 8860`。
+浏览器打开 [本机首次设置](http://127.0.0.1:8680/start) 创建机主，再进入机主后台添加家人。请在可信网络完成首次设置。需要配置 HTTPS、改端口或用飞牛图形界面导入时，见[部署与维护手册](docs/deployment.md)。
 
-### 交给 AI 部署
+### 给 AI 的一句话
 
-把下面这句话连同服务器或飞牛的操作权限交给你的 AI 助手。
-
-> 请帮我部署 https://github.com/Pilot1799/xiaozhu-family 。先读仓库 README 和 AGENTS.md，检查主机资源与现有端口，使用适合小内存机器的安装方式。已有实例请保留账号和数据。验收后告诉我从哪台设备打开哪个地址创建机主。
+> 请帮我部署 https://github.com/Pilot1799/xiaozhu-family 。先读 README 和 AGENTS.md，确认主机资源与空闲端口，用适合小内存主机的方式安装。如果已有实例，请保留账号和数据。验收后告诉我从哪台设备打开哪个地址创建机主。
 
 ## 推荐配置
 
@@ -50,29 +62,8 @@ ssh -N -L 8680:127.0.0.1:8680 用户名@服务器地址
 
 已在 x86-64 飞牛上将 8 个常驻容器合计限制为 1 核、2 GiB，验证了登录、音乐、影视、阅读三个入口、书架隔离与章节读取。此限制覆盖服务运行，宿主系统和首次构建另计。1 核 2 GB 是单家庭的选型建议。实际体验还受曲目或影片的来源、访问网络、其他容器和并发搜索影响。实测环境与覆盖范围见[验证记录](docs/verification.md)。
 
-## 功能
-
-| 模块 | 家人可以做什么 | 机主可以配置什么 |
-| --- | --- | --- |
-| 音乐 | 聚合搜歌、查看榜单、收藏与管理歌单、连续播放 | 逐个测试五个平台的搜索和取链，添加可信 LX 音源脚本。默认支持部分网易云公开外链曲目。 |
-| 影视 | 浏览电影、剧集、综艺和短剧，多源搜索，选集播放、跨设备续看 | 启停内置来源。后台每 6 小时检查已有 13 个源的订阅地址，保留上次可用的榜单快照。 |
-| 阅读 | 按书名搜索、加入书架，保存章节和阅读位置 | 从机主后台导入可信的 Legado 书源 JSON 或订阅地址。 |
-| 家庭账号 | 一个账号进入三个模块，个人记录分别保存 | 首位使用者创建机主，机主再添加家庭成员。账号、设置和记录保存在本机 SQLite。 |
-
-手机、平板和电脑都可以通过浏览器访问。在受支持的浏览器中，用 HTTPS 打开后可添加到桌面。
-
-## 界面截图
-
-| 音乐 | 影视 |
-| --- | --- |
-| ![音乐界面的歌单与搜索](docs/screenshots/music.jpg) | ![影视首页与影片分类](docs/screenshots/film.jpg) |
-| 阅读 | 机主后台 |
-| ![阅读界面与书架](docs/screenshots/reading.jpg) | ![家庭版机主管理界面](docs/screenshots/owner.jpg) |
-
-[查看手机竖屏的音乐榜单截图](docs/screenshots/mobile.jpg)
-
 ## 维护与许可
 
-升级时保留 `.env` 和 `data/`。端口、HTTPS、内容源、备份恢复、日志和排障见[部署手册](docs/deployment.md)。
+[配置内容源、升级和备份](docs/deployment.md) · [实机验证记录](docs/verification.md) · [全部界面截图](docs/screenshots/README.md)
 
-本仓库公开源码，影视部分衍生自 MoonTVPlus，使用 **CC BY-NC-SA 4.0**，有非商业使用、署名和相同方式共享要求。音乐、阅读和字体等组件分别沿用各自许可。[发行许可](LICENSE) · [组件署名与变更](THIRD_PARTY_NOTICES.md)
+家庭版的整合代码与影视组件采用 **CC BY-NC-SA 4.0**，适用于非商业用途，并要求署名及相同方式共享。音乐、阅读与字体分别沿用原有许可。[发行许可](LICENSE) · [组件署名](THIRD_PARTY_NOTICES.md)
