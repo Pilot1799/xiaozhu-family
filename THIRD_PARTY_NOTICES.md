@@ -1,11 +1,11 @@
 # 组件、作者与许可
 
-家庭版的整合代码与文档采用仓库根目录的 CC BY-NC-SA 4.0。第三方组件沿用其原有许可，随代码保留的其他署名、字体说明及依赖包许可同样适用。
+小猪原创的整合代码、部署脚本和文档采用 [MIT 许可证](LICENSE)。下表列出随项目分发的第三方组件及其各自的许可。
 
 | 范围 | 来源与变更 | 许可 |
 | --- | --- | --- |
-| `tv/` | MoonTVPlus，源自 MoonTechLab/LunaTV。家庭版增加统一账号、三个模块的导航、选线和续看、低内存发行包，移除了邮件功能。 | [随附原文](tv/LICENSE) · [上游说明和作者](tv/README.md) |
-| `music-native/` | XCQ 开发的 LX Server。家庭版连接本地账号、外链解析与可信脚本目录。 | [XCQ0607/lxserver](https://github.com/XCQ0607/lxserver) · [Apache-2.0](music-native/public/music/LICENSE) |
+| `tv/`（含 `tv/release/web.tar.gz` 中的影视程序） | [MoonTVPlus 上游](https://github.com/mtvpls/MoonTVPlus) · [小猪维护用分叉](https://github.com/Pilot1799/MoonTVPlus)，源自 MoonTechLab/LunaTV。家庭版增加统一账号、三个模块的导航、选线和续看、低内存发行包，移除了邮件功能。 | [CC BY-NC-SA 4.0](tv/LICENSE) · [上游说明和作者](tv/README.md) |
+| `music-native/` | XCQ 开发的 [LX Server 上游](https://github.com/XCQ0607/lxserver) · [小猪维护用分叉](https://github.com/Pilot1799/lxserver)。家庭版连接本地账号、外链解析与可信脚本目录。 | [Apache-2.0](music-native/public/music/LICENSE) |
 | `reader-engine/` | 书海 ShuHai，提供兼容 Legado 的书源解析；家庭版通过内部接口连接阅读页面。 | [项目说明](reader-engine/README.md) · [MIT 许可声明](reader-engine/package.json) |
 | `reader/public/fonts/` | Noto Sans、Noto Serif、霞鹜文楷。 | [字体和 OFL 许可](reader/public/fonts/) |
 | 部署与运行依赖 | Docker 镜像、Node.js、Next.js、Nginx 及锁文件列出的其他库各自保留原许可。 | 详见各组件及依赖包的许可文件。 |
