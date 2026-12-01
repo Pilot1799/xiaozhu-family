@@ -27,6 +27,12 @@ class SourceRefresh(unittest.TestCase):
         self.assertIsNone(decide(SITE,IDENTITY,[('360',ALT)],fail,lambda _:False)[1])
         self.assertEqual(brand('🎬 360资源（可用接口）'),'360')
 
+    def test_verified_official_address_is_checked_when_subscriptions_are_unavailable(self):
+        identity = {**IDENTITY, 'official_apis': [ALT]}
+        self.assertEqual(decide(SITE, identity, [], lambda url, _: url == ALT, lambda _: False), ('updated', ALT))
+        self.assertIsNone(decide(SITE, identity, [], lambda *_: False, lambda _: False)[1])
+        self.assertIsNone(decide(SITE, identity, [], lambda *_: False, lambda url: url == API)[1])
+
     def test_need_two_distinct_matching_ids_titles_and_direct_urls(self):
         rows=[{'vod_id':k,'vod_name':v,'vod_play_url':'正片$https://cdn.example/file.m3u8'}
               for k,v in IDENTITY['identity'].items()]

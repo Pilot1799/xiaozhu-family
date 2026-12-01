@@ -4888,18 +4888,21 @@ class SubsonicHandler {
                     // wy/musicInfo.js 返回的是 requestObj，真实数据在 .promise 里
                     const raw = await (0, musicInfo_js_2.default)(songId).promise;
                     if (raw) {
+                        const artists = raw.ar?.length ? raw.ar : raw.artists || [];
+                        const album = raw.al || raw.album || {};
+                        const duration = Number(raw.dt || raw.duration || 0);
                         music = {
                             id: `wy_${songId}`,
                             name: raw.name,
-                            singer: raw.artists ? raw.artists.map((a) => a.name).join('、') : '',
+                            singer: artists.map(a => a.name).filter(Boolean).join('、'),
                             source: 'wy',
                             songmid: songId,
-                            interval: raw.dt ? String(Math.round(raw.dt / 1000)) : '0',
-                            img: raw.album?.picUrl ?? null,
+                            interval: duration > 0 ? String(Math.round(duration / 1000)) : '0',
+                            img: album.picUrl ?? null,
                             meta: {
-                                albumName: raw.album?.name,
-                                albumId: raw.album?.id,
-                                picUrl: raw.album?.picUrl,
+                                albumName: album.name,
+                                albumId: album.id,
+                                picUrl: album.picUrl,
                             },
                         };
                     }
@@ -5000,6 +5003,20 @@ class SubsonicHandler {
             log4js_1.subsonicLog.debug(`[Subsonic][trace] resolveSongMeta ${id}: 第1步 查持久化(歌单/专辑库) + 内存/磁盘 onlineSongCache`);
         const found = await this.findMusicById(username, id);
         if (found) {
+            // Refresh incomplete NetEase metadata left by the older field mapping.
+            if (id.startsWith('wy_') && !found.music.singer) {
+                const cached = this.onlineSongCache.get(id);
+                const fresh = cached?.singer ? cached : await this.resolveMusicById(id);
+                if (fresh?.singer) {
+                    const music = { ...found.music, singer: fresh.singer,
+                        img: found.music.img || fresh.img, meta: { ...found.music.meta,
+                            picUrl: found.music.meta?.picUrl || fresh.meta?.picUrl,
+                            albumName: found.music.meta?.albumName || fresh.meta?.albumName,
+                            albumId: found.music.meta?.albumId || fresh.meta?.albumId } };
+                    this.cacheOnlineSong(music);
+                    return { ...found, music };
+                }
+            }
             this.cacheOnlineSong(found.music);
             if (debug)
                 log4js_1.subsonicLog.debug(`[Subsonic][trace] resolveSongMeta ${id}: 第1步命中 listId=${found.listId}, name=${found.music.name || '(空)'}`);
@@ -6155,7 +6172,7 @@ class SubsonicHandler {
                     continue;
                 // 没有任何一条通过歌名/歌手校验时不得回退 list[0]，
                 // 否则会用不相干歌曲的 songmid 去解析播放地址，导致用户听到完全不同的歌。
-                const match = list.find((it) => this.matchSongAcrossSources(it, musicInfo));
+                const match = this.preferredRecording(list, musicInfo);
                 if (!match)
                     continue;
                 const tSongmid = String(match?.songmid || match?.id || '');
@@ -6258,25 +6275,48 @@ class SubsonicHandler {
         throw new Error('Could not resolve music URL (all quality/source candidates failed)');
     }
     recordingIdentity(song) {
-        const title = String(song?.name || '').normalize('NFKC').trim();
+        const title = String(song?.name || '').normalize('NFKC').trim()
+            .replace(/\s*(?:网剧|电影|电视剧|影视剧)\s*《[^》()]+》\s*(?:推广曲|宿命曲|主题曲|片头曲|片尾曲|插曲)$/u, '')
+            .replace(/\s*\(《[^》()]+》\s*(?:网剧|电影|电视剧|影视剧)\s*(?:推广曲|宿命曲|主题曲|片头曲|片尾曲|插曲)\)$/u, '')
+            .replace(/^《([^》]+)》(?=\s*(?:\(|$))/u, '$1').trim();
         const artists = String(song?.singer || '').normalize('NFKC').split(/、|;|\s+\/\s+/);
+        const guestLabel = /^(?:feat(?:uring)?|ft)\.?\s+(.+)$/i;
+        const appendGuests = credit => artists.push(...credit.split(/、|;|\s+&\s+/));
+        let hasGuest = false;
         const clean = title.replace(/\(([^()]*)\)/g, (annotation, content) => {
             const note = content.trim();
-            const guest = /^(?:feat(?:uring)?|ft)\.?\s+(.+)$/i.exec(note);
+            const guest = guestLabel.exec(note);
             if (guest) {
-                artists.push(...guest[1].split(/、|;|\s+&\s+/));
+                appendGuests(guest[1]);
+                hasGuest = true;
                 return '';
             }
             if (/^album version$/i.test(note) || /^(?:电影|电视剧|影视剧)\s*《[^》]+》\s*(?:插曲|主题曲|片头曲|片尾曲)$/.test(note)) return '';
             return annotation;
+        }).replace(/\s+((?:feat(?:uring)?|ft)\.?\s+[^()]+)$/i, (annotation, credit) => {
+            if (/\b(?:mix|remix|edit|version|instrumental|live)\b/i.test(credit)) return annotation;
+            appendGuests(guestLabel.exec(credit)[1]);
+            hasGuest = true;
+            return '';
         }).trim();
         const key = value => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+        const album = key(String(song?.albumName || song?.meta?.albumName || '').normalize('NFKC'));
+        // Chinese show albums use both 第七期 and 第7期 for the same episode.
+        const showAlbum = album.replace(/第([一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])(?=[季期])/gu, (_, n) => {
+            const digit = c => '零一二三四五六七八九'.indexOf(c);
+            const parts = n.split('十');
+            const value = parts.length === 1 ? digit(n) : (parts[0] ? digit(parts[0]) : 1) * 10 + (parts[1] ? digit(parts[1]) : 0);
+            return '第' + value;
+        });
+        const label = /\(([^()]+)\)$/.exec(clean);
+        const showVersion = label && /^.+第\d+季第\d+期$/.test(showAlbum) &&
+            (/^live$/i.test(label[1]) || (key(label[1]).length >= 2 && showAlbum.startsWith(key(label[1]))));
         const discoveryTitle = clean.replace(/\([^()]*\)/g, ' ').replace(/\s+/g, ' ').trim() || clean;
         return {
             title: key(clean),
             primary: key(artists[0] || ''),
-            album: key(String(song?.albumName || song?.meta?.albumName || '').normalize('NFKC')),
-            hasGuest: /\((?:feat(?:uring)?|ft)\.?\s/i.test(title),
+            album, showAlbum, showTitle: showVersion ? key(clean.slice(0, label.index)) : '',
+            hasGuest,
             artists: [...new Set(artists.map(artist => key(artist.trim())).filter(Boolean))].sort(),
             query: [discoveryTitle, artists[0]?.trim()].filter(Boolean).join(' '),
         };
@@ -6284,14 +6324,19 @@ class SubsonicHandler {
     matchSongAcrossSources(it, musicInfo) {
         const candidate = this.recordingIdentity(it);
         const original = this.recordingIdentity(musicInfo);
-        if (!original.title || original.title !== candidate.title || !original.artists.length) return false;
+        if (!original.title || !original.artists.length) return false;
         const seconds = this.parseDuration(musicInfo?.interval);
         const otherSeconds = this.parseDuration(it?.interval);
         const durationKnown = seconds > 0 && otherSeconds > 0;
         const difference = Math.abs(seconds - otherSeconds);
         if (durationKnown && difference > 8) return false;
-        if (original.artists.length === candidate.artists.length &&
-            original.artists.every((artist, index) => artist === candidate.artists[index])) return true;
+        const sameArtists = original.artists.length === candidate.artists.length &&
+            original.artists.every((artist, index) => artist === candidate.artists[index]);
+        if (original.title !== candidate.title) {
+            return Boolean(original.showTitle) && original.showTitle === candidate.showTitle &&
+                original.showAlbum === candidate.showAlbum && sameArtists && durationKnown && difference <= 2;
+        }
+        if (sameArtists) return true;
 
         // Some catalogs add producer credits to the artists of the same album track.
         // Only accept a shorter credit list with corroborating album and timing.
@@ -6300,6 +6345,17 @@ class SubsonicHandler {
         return !original.hasGuest && !candidate.hasGuest && original.primary === candidate.primary &&
             Boolean(original.album) && original.album === candidate.album && durationKnown && difference <= 3 &&
             shorter.artists.every(artist => longer.artists.includes(artist));
+    }
+    preferredRecording(list, original) {
+        const ref = this.recordingIdentity(original);
+        const seconds = this.parseDuration(original.interval);
+        const distance = song => {
+            const length = this.parseDuration(song.interval);
+            return seconds > 0 && length > 0 ? Math.abs(length - seconds) : Infinity;
+        };
+        const sameAlbum = song => Boolean(ref.album) && this.recordingIdentity(song).album === ref.album;
+        return list.filter(song => this.matchSongAcrossSources(song, original)).sort((a, b) =>
+            Number(sameAlbum(b)) - Number(sameAlbum(a)) || distance(a) - distance(b))[0];
     }
     /**
      * [transcoding] getTranscodeDecision：告知客户端「这份媒体能否直放 / 是否需要转码」。
@@ -6726,13 +6782,13 @@ class SubsonicHandler {
             }
             // [修复] 客户端（音流）通常在 stream 请求里附带真实元数据（name/artist/album），
             // 用于补充 Subsonic 自身不完整的歌曲信息（kw 等无 getMusicInfo 的源尤其依赖它）
-            if (!musicInfo.name) {
+            if (!musicInfo.name || (!musicInfo.singer && params.get('artist'))) {
                 const cName = params.get('name') || params.get('title') || '';
-                if (cName) {
+                if (musicInfo.name || cName) {
                     musicInfo = {
                         ...musicInfo,
-                        name: cName,
-                        singer: params.get('artist') || musicInfo.singer || '',
+                        name: musicInfo.name || cName,
+                        singer: musicInfo.singer || params.get('artist') || '',
                         source,
                         songmid,
                         id,
@@ -6740,7 +6796,7 @@ class SubsonicHandler {
                         meta: {
                             ...(musicInfo.meta || {}),
                             songId: songmid,
-                            albumName: params.get('album') || musicInfo.meta?.albumName || '',
+                            albumName: musicInfo.meta?.albumName || params.get('album') || '',
                         },
                     };
                     log4js_1.subsonicLog.debug(`[Subsonic] stream ${id}: 已用客户端参数补全 name=${cName}`);
@@ -6754,7 +6810,7 @@ class SubsonicHandler {
                 musicInfo = { ...musicInfo, copyrightId: catalogId, meta: { ...musicInfo.meta, copyrightId: catalogId } };
             }
             const interval = params.get('interval') || '';
-            if (!musicInfo.interval && /^\d{1,3}:[0-5]\d$/.test(interval)) {
+            if (!(this.parseDuration(musicInfo.interval) > 0) && /^\d{1,3}:[0-5]\d$/.test(interval)) {
                 musicInfo = { ...musicInfo, interval };
             }
             let hash = musicInfo.hash || musicInfo.meta?.hash || '';

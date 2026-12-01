@@ -9,6 +9,9 @@
   },
   "baofeng": {
     "name": "暴风资源",
+    "official_apis": [
+      "https://apibfzy.com/api.php/provide/vod"
+    ],
     "identity": {
       "139284": "庆余年 第一季",
       "103860": "切尔诺贝利·禁区-无人原样而归",
@@ -31,6 +34,9 @@
   },
   "xinlang": {
     "name": "新狼资源",
+    "official_apis": [
+      "https://api.xinlangapi.me/xinlangapi.php/provide/vod/at/json"
+    ],
     "identity": {
       "110772": "庆余年 第二季",
       "159575": "切尔诺贝利：48小时逃生"
@@ -38,6 +44,9 @@
   },
   "lzi": {
     "name": "量子资源",
+    "official_apis": [
+      "https://lzzyapi.com/api.php/provide/vod"
+    ],
     "identity": {
       "88770": "庆余年第二季",
       "27965": "切尔诺贝利2019",
@@ -46,6 +55,9 @@
   },
   "dytt": {
     "name": "电影天堂",
+    "official_apis": [
+      "https://beiyong.dyttzyapi.com/api.php/provide/vod"
+    ],
     "identity": {
       "35200": "庆余年 第一季",
       "50555": "切尔诺贝利·禁区-无人原样而归第二季",

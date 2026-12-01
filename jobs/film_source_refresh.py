@@ -157,10 +157,11 @@ def decide(row, identity, feeds, verify=confirms, catalog=catalog_works):
         return ('kept_working' if options else 'working_unlisted'),None
     if catalog(current):
         return ('kept_working' if options else 'working_unlisted'),None
-    for url in options:
+    official=[endpoint(url) for url in identity.get('official_apis', [])]
+    for url in dict.fromkeys([url for url in official if url] + options):
         if url != current and verify(url,identity['identity']):
             return 'updated',url
-    if not options:
+    if not any(official) and not options:
         return 'unlisted_no_replacement',None
     return 'unverified',None
 
@@ -187,7 +188,7 @@ def snapshot():
        FROM json_each(json_extract(config,'$.SourceConfig')) s)) FROM admin_config WHERE id=1"""))
 
 
-def apply_changes(changes):
+def apply_changes(changes, revision):
     """把已验证的新地址写回 admin_config（SQLite），并同步 ConfigFile 的 api_site 镜像。
 
     家庭版适配：原 PG 实现用一条带 md5 CAS 的大 SQL 完成同样的事；这里在 Python 里
@@ -197,7 +198,8 @@ def apply_changes(changes):
     raw = query("SELECT config FROM admin_config WHERE id=1")
     if not raw:
         raise RuntimeError('admin_config missing')
-    revision = hashlib.md5(raw.encode()).hexdigest()
+    if hashlib.md5(raw.encode()).hexdigest() != revision:
+        raise RuntimeError('configuration changed while checking; retry on next run')
     doc = json.loads(raw)
     for src in doc.get('SourceConfig', []):
         if src.get('key') in changes and not src.get('disabled'):
@@ -246,11 +248,11 @@ def main():
             'sources':{s['key']:reason for s,(reason,_) in zip(sites,results)}}
     if args.apply:
         if changes:
-            apply_changes(changes)
+            apply_changes(changes, db['revision'])
         write_state('status.json',report)
     print(json.dumps(report))
     if not any(upstream.values()):
-        raise SystemExit('all subscriptions unavailable; current configuration retained')
+        raise SystemExit('all subscriptions unavailable; see report for official API checks and changes')
 
 
 if __name__=='__main__':

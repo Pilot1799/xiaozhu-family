@@ -10,6 +10,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const crypto_1 = require("./utils/crypto");
 const request_1 = require("../../request");
 const index_1 = require("../../index");
+const leaderboard = require("./leaderboard").default;
 const musicDetail_1 = __importDefault(require("./musicDetail"));
 const index_2 = require("./utils/index");
 const utils_1 = require("../utils");
@@ -70,17 +71,12 @@ exports.default = {
         }
         return { id, cookie };
     },
-    async getListDetail(rawId, page, tryNum = 0) {
-        if (tryNum > 2)
-            return Promise.reject(new Error('try max num'));
-        const { id, cookie } = await this.getListId(rawId);
-        if (cookie)
-            this.cookie = cookie;
-        const requestObj_listDetail = (0, request_1.httpFetch)('https://music.163.com/api/linux/forward', {
+    requestLegacyDetail(id, cookie) {
+        return (0, request_1.httpFetch)('https://music.163.com/api/linux/forward', {
             method: 'post',
             headers: {
                 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36',
-                Cookie: this.cookie,
+                Cookie: cookie || this.cookie,
             },
             form: (0, crypto_1.linuxapi)({
                 method: 'POST',
@@ -91,16 +87,34 @@ exports.default = {
                     s: 8,
                 },
             }),
-        });
-        const { statusCode, body } = await requestObj_listDetail.promise;
-        if (statusCode !== 200 || body.code !== this.successCode)
-            return this.getListDetail(id, page, ++tryNum);
+        }).promise;
+    },
+    async getListDetail(rawId, page, tryNum = 0) {
+        if (tryNum > 2)
+            return Promise.reject(new Error('try max num'));
+        const { id, cookie } = await this.getListId(rawId);
+        // Public playlists and charts use the same playlist metadata format.
+        let response;
+        if (!cookie && tryNum === 0) {
+            try {
+                response = await leaderboard.getData(id);
+            } catch {
+                // Older installations may only reach the legacy endpoint.
+            }
+        }
+        if (!response || response.statusCode >= 500 || cookie || tryNum > 0)
+            response = await this.requestLegacyDetail(id, cookie);
+        const { statusCode, body } = response;
+        if (statusCode === 401 || statusCode === 403 || body?.code === 401 || body?.code === 403)
+            throw new Error('歌单未公开或当前账号没有访问权限');
+        if (statusCode !== 200 || body?.code !== this.successCode || !Array.isArray(body.playlist?.trackIds))
+            return this.getListDetail(rawId, page, tryNum + 1);
         let limit = 1000;
         let rangeStart = (page - 1) * limit;
         // console.log(body)
         let list;
-        if (body.playlist.trackIds.length == body.privileges.length) {
-            list = this.filterListDetail(body);
+        if (body.playlist.trackIds.length === body.playlist.tracks?.length && body.playlist.tracks.length === body.privileges?.length) {
+            list = this.filterListDetail(body).slice(rangeStart, limit * page);
         }
         else {
             try {
@@ -112,7 +126,7 @@ exports.default = {
                     throw err;
                 }
                 else {
-                    return this.getListDetail(id, page, ++tryNum);
+                    return this.getListDetail(rawId, page, tryNum + 1);
                 }
             }
         }
@@ -128,7 +142,7 @@ exports.default = {
                 name: body.playlist.name,
                 img: body.playlist.coverImgUrl,
                 desc: body.playlist.description,
-                author: body.playlist.creator.nickname,
+                author: body.playlist.creator?.nickname || '',
             },
         };
     },
